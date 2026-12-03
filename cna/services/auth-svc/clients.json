@@ -1,0 +1,19 @@
+{
+  "clients": [
+    {
+      "client_id": "cliente-lectura",
+      "secret_env": "AUTH_SECRET_LECTURA",
+      "scopes": ["search:read", "audit:read"]
+    },
+    {
+      "client_id": "cliente-exportador",
+      "secret_env": "AUTH_SECRET_EXPORTADOR",
+      "scopes": ["export:write", "export:read"]
+    },
+    {
+      "client_id": "cliente-admin",
+      "secret_env": "AUTH_SECRET_ADMIN",
+      "scopes": ["search:read", "audit:read", "export:write", "export:read", "auth:revoke"]
+    }
+  ]
+}

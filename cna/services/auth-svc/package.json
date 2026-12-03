@@ -1,0 +1,15 @@
+{
+  "name": "auth-svc",
+  "version": "1.0.0",
+  "description": "Servicio de identidad para clientes máquina (client credentials + JWT)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node index.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3"
+  },
+  "private": true
+}
