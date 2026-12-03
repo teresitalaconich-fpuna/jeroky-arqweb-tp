@@ -1,0 +1,146 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "auth-svc — identidad para clientes máquina",
+    "version": "1.0.0",
+    "description": "Flujo client credentials. Emite JWT HS256 de 15 minutos. El gateway valida cada petición a /v2/* con auth_request contra GET /internal/validate (no expuesto públicamente)."
+  },
+  "servers": [{ "url": "https://localhost:3443", "description": "Gateway HTTPS del TP II" }],
+  "tags": [{ "name": "token" }, { "name": "revocacion" }, { "name": "interno" }],
+  "paths": {
+    "/v2/auth/token": {
+      "post": {
+        "tags": ["token"],
+        "summary": "Obtiene un token con client credentials",
+        "description": "Único punto de /v2/ que no exige token. El secreto del cliente se compara contra un hash bcrypt.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TokenRequest" } },
+            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/TokenRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token emitido. No se cachea.",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "example": "no-store" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenResponse" } } }
+          },
+          "400": { "description": "Petición inválida, grant_type no soportado o scope no concedido al cliente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthError" } } } },
+          "401": { "description": "client_id o secreto incorrectos (invalid_client).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OAuthError" } } } },
+          "429": { "description": "Demasiadas solicitudes (limitador del gateway)." },
+          "503": { "description": "auth-svc no disponible.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GatewayError" } } } }
+        }
+      }
+    },
+    "/v2/auth/revoke": {
+      "post": {
+        "tags": ["revocacion"],
+        "summary": "Revoca un token por su jti",
+        "description": "Surte efecto de inmediato: el gateway consulta a auth-svc en cada petición, sin caché.",
+        "security": [{ "bearerAuth": ["auth:revoke"] }],
+        "x-required-scope": "auth:revoke",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RevokeRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "jti revocado (idempotente).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RevokeResponse" } } } },
+          "400": { "description": "jti ausente o con formato inválido." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/internal/validate": {
+      "get": {
+        "tags": ["interno"],
+        "summary": "Decisión de autenticación y autorización para el gateway (no público)",
+        "description": "Lo invoca nginx con auth_request enviando Authorization, X-Original-Method y X-Original-URI. 204 = permitir; 401 = no autenticado; 403 = falta el scope. Cualquier otra respuesta o la falta de respuesta hace que el gateway devuelva 503.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "X-Original-Method", "in": "header", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Original-URI", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Permitir. Cabeceras X-Auth-Client, X-Auth-Jti y X-Auth-Scope." },
+          "401": { "description": "No autenticado." },
+          "403": { "description": "Scope insuficiente o URI ambigua." }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT HS256 obtenido en POST /v2/auth/token. Claims: sub, scope, iat, exp, jti."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Token ausente, vencido, con firma inválida, alg none o revocado. Mismo cuerpo y cabecera en todos los casos.",
+        "headers": { "WWW-Authenticate": { "schema": { "type": "string", "example": "Bearer realm=\"api-v2\"" } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GatewayError" } } }
+      },
+      "Forbidden": {
+        "description": "Token válido pero sin el scope requerido.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GatewayError" } } }
+      },
+      "Unavailable": {
+        "description": "auth-svc no responde: la petición se rechaza (nunca pasa sin autenticar).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GatewayError" } } }
+      }
+    },
+    "schemas": {
+      "TokenRequest": {
+        "type": "object",
+        "required": ["grant_type", "client_id", "client_secret"],
+        "properties": {
+          "grant_type": { "type": "string", "enum": ["client_credentials"] },
+          "client_id": { "type": "string", "maxLength": 128 },
+          "client_secret": { "type": "string", "maxLength": 256 },
+          "scope": { "type": "string", "description": "Opcional: subconjunto de los scopes del cliente, separados por espacio." }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "required": ["access_token", "token_type", "expires_in", "scope"],
+        "properties": {
+          "access_token": { "type": "string" },
+          "token_type": { "type": "string", "enum": ["Bearer"] },
+          "expires_in": { "type": "integer", "example": 900 },
+          "scope": { "type": "string", "example": "search:read audit:read" }
+        }
+      },
+      "RevokeRequest": {
+        "type": "object",
+        "required": ["jti"],
+        "properties": { "jti": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" } }
+      },
+      "RevokeResponse": {
+        "type": "object",
+        "required": ["jti", "revoked"],
+        "properties": { "jti": { "type": "string" }, "revoked": { "type": "boolean" } }
+      },
+      "OAuthError": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string", "enum": ["invalid_request", "invalid_client", "invalid_scope", "unsupported_grant_type"] } }
+      },
+      "GatewayError": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string", "enum": ["unauthorized", "forbidden"] },
+          "request_id": { "type": "string" }
+        }
+      }
+    }
+  }
+}

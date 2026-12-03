@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    actor Cliente
+    participant GW as Gateway (Nginx)
+    participant AU as auth-svc
+    participant SV as search-svc
+
+    Note over Cliente,AU: Obtención del token (única ruta de /v2 sin token)
+    Cliente->>GW: POST /v2/auth/token (client credentials)
+    GW->>AU: POST /v2/auth/token
+    AU-->>GW: 200 JWT (15 min, jti)
+    GW-->>Cliente: 200 access_token
+
+    Note over Cliente,SV: Petición normal
+    Cliente->>GW: GET /v2/search (Bearer JWT)
+    GW->>AU: GET /internal/validate (Authorization, X-Original-URI, X-Original-Method)
+    AU-->>GW: 204 (firma, vigencia, no revocado, scope search:read)
+    GW->>SV: GET /v2/search
+    SV-->>GW: 200
+    GW-->>Cliente: 200
+
+    Note over Cliente,AU: Revocación (requiere scope auth:revoke)
+    Cliente->>GW: POST /v2/auth/revoke {jti} (token con auth:revoke)
+    GW->>AU: validate
+    AU-->>GW: 204
+    GW->>AU: POST /v2/auth/revoke
+    AU-->>GW: 200 {revoked: true}
+    GW-->>Cliente: 200
+
+    Note over Cliente,AU: Camino de error 1: petición con el token ya revocado
+    Cliente->>GW: GET /v2/search (mismo JWT)
+    GW->>AU: GET /internal/validate
+    AU-->>GW: 401 (jti en la lista de revocados)
+    GW-->>Cliente: 401 JSON uniforme + WWW-Authenticate: Bearer
+    Note right of GW: search-svc no recibe la petición
+
+    Note over Cliente,AU: Camino de error 2: auth-svc no responde (fail closed)
+    Cliente->>GW: GET /v2/search (JWT válido)
+    GW-xAU: GET /internal/validate (sin respuesta, timeout 2 s)
+    GW-->>Cliente: 503 JSON (nunca 200)
+    Note right of GW: /api/ (monolito) sigue respondiendo 200
