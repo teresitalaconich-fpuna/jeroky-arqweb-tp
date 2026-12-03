@@ -1,0 +1,6 @@
+=================== B) p95 de /v2/search con y sin validación (100 solicitudes c/u) ===================
+2026-12-03T03:29:26Z
+CON validación: HTTPS por el gateway + auth_request + token válido
+con validación  -> n=100  p50=9.6 ms  p95=12.5 ms  max=15.0 ms  (respuestas no-200: 0)
+SIN validación: search-svc directo (HTTP, puerto http://127.0.0.1:3103), sin gateway ni token
+sin validación  -> n=100  p50=2.1 ms  p95=2.7 ms  max=3.5 ms  (respuestas no-200: 0)

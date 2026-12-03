@@ -1,9 +1,9 @@
 # Examen Primer Final — Variante C (Autenticación y autorización del API con JWT)
 
-- **Estudiante:** _[completar nombre completo]_
+- **Estudiante:** Teresita Jazmín Laconich López (`teresitalaconich-fpuna`)
 - **Materia / examen:** Arquitectura WEB — Primer Final (docente: Rodrigo Benítez)
 - **Variante:** C
-- **Equipo de origen:** _[completar]_ (repositorio del TP II: `marilenebntz/jeroky-arqweb-tp`, rama `tp2-cloud-native`)
+- **Equipo de origen:** equipo del TP II de Hilda Almeida (repositorio del TP II: `marilenebntz/jeroky-arqweb-tp`, rama `tp2-cloud-native`)
 - **Commit base:** `981b76b24d637add3513b91db48ea84f518baef0` (último commit del TP II antes de T0)
 - **Rama de entrega:** `Primer-Final-CNA` · **Etiqueta:** `examen-final`
 
@@ -66,4 +66,34 @@ entorno y en `auth-svc` solo se conserva su hash bcrypt):
 - En `/v2/*` un 500 real de un servicio de negocio también sale como 503 JSON (efecto de `error_page 500`).
 - Los secretos de laboratorio por defecto del compose (`lab-*-cambiar`) deben sustituirse en `.env.local`.
 - Los puertos de los servicios siguen publicados en `127.0.0.1` de la VM (se puede saltar el gateway desde la propia máquina).
-- _[completar al final: estado de R1–R5, resultado del CI y qué quedó parcial]_
+- El p95 «sin validación» se midió contra `search-svc` directo (HTTP, sin gateway ni TLS); por eso la diferencia con el caso «con validación» es una cota superior del costo del token, no solo de la validación.
+- La tabla de la evidencia E1 no incluye la fila 503: esa respuesta se muestra en la prueba de caída (parte C).
+
+## Estado de R1–R5
+
+| Req. | Estado | Evidencia |
+|---|---|---|
+| R1 | Cumplido | T1, pruebas unitarias, E1 (llamadas 3, 4, 8) |
+| R2 | Cumplido | T1, T2, E1 (llamadas 1, 2, 12) |
+| R3 | Cumplido | T3, E1 parte C |
+| R4 | Cumplido | T4, E1 (llamadas 5, 6, 9, 10, 11) |
+| R5 | Cumplido | T5, E1 (logs y métricas de la parte A) |
+
+**CI:** el workflow `examen` termina en verde (`make examen-test` y `make examen-e2e`) y publica el artefacto `resultados-examen`.
+
+## Evidencia E1 (VM `jeroky-arqweb-vm`, `https://arqui.local`)
+
+El script `evidencias/EX-C-E1-medir.sh` genera las tres partes; su salida completa está en `evidencias/EX-C-E1-salida-A.txt`, `-B.txt` y `-C.txt`.
+
+**A. Llamadas reales por el gateway (12 `curl -i`, captura `EX-C-E1-tabla.png`).** Incluye 200, 401 (sin token, token basura, `alg: none`, token revocado) y 403 (scope insuficiente, revocar sin `auth:revoke`). Cada llamada muestra `client_id` y `jti`; los logs JSON de `auth-svc` los registran sin el token completo, y las métricas cuentan cada resultado.
+
+**B. Latencia de `/v2/search` (100 solicitudes cada una, captura `EX-C-E1-p95.png`).**
+
+| Caso | p50 | p95 | máx. |
+|---|---|---|---|
+| Con validación (HTTPS por el gateway + `auth_request`) | 9,6 ms | 12,5 ms | 15,0 ms |
+| Sin validación (`search-svc` directo, HTTP) | 2,1 ms | 2,7 ms | 3,5 ms |
+
+Costo observado en el p95: unos 10 ms. Las solicitudes se espaciaron 250 ms por el límite de 5 r/s por IP del gateway.
+
+**C. `auth-svc` detenido 60 s (captura `EX-C-E1-caida.png`).** Con el servicio detenido, las 216 solicitudes a `/v2/search` devolvieron 503, ninguna devolvió 200 sin autenticar y el monolito (`/api/`) devolvió 200 en las 216. Al arrancar `auth-svc`, el primer 200 volvió a los 1,24 s.

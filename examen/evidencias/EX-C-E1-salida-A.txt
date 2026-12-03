@@ -1,0 +1,222 @@
+=================== A) Tabla de llamadas reales por el gateway (https://arqui.local) ===================
+2026-12-03T03:37:01Z
+tokens emitidos: lectura jti=5cc540f9-fd20-4b52-a96a-f387b18836e7 | exportador jti=ebe96a68-4abe-498e-9e4c-ac20ef7a9fa9 | admin jti=d614875a-2bd7-4749-9dc9-bfd7ff2bab46
+
+### [1] sin token -> 401 + WWW-Authenticate
+client_id=-  jti=-
+$ curl -sk -i https://arqui.local/v2/search?q=test
+HTTP/1.1 401 Unauthorized
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:02 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+WWW-Authenticate: Bearer realm="api-v2"
+X-Request-ID: 1513e096e5270a50f64dfe5aab9c3a13
+X-Content-Type-Options: nosniff
+
+{"error":"No autorizado","code":"unauthorized","request_id":"1513e096e5270a50f64dfe5aab9c3a13"}
+
+### [2] token basura -> 401
+client_id=-  jti=-
+$ curl -sk -i -H Authorization: Bearer abc.def.ghi https://arqui.local/v2/search?q=test
+HTTP/1.1 401 Unauthorized
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:02 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+WWW-Authenticate: Bearer realm="api-v2"
+X-Request-ID: 7bc43bbf02fa2db32e5d7f83ecd17d85
+X-Content-Type-Options: nosniff
+
+{"error":"No autorizado","code":"unauthorized","request_id":"7bc43bbf02fa2db32e5d7f83ecd17d85"}
+
+### [3] cliente-lectura, search:read -> 200
+client_id=cliente-lectura  jti=5cc540f9-fd20-4b52-a96a-f387b18836e7
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWxlY3R1cmEiLCJzY29wZSI6InNlYXJjaDpyZWFkIGF1ZGl0OnJlYWQiLCJpYXQiOjE3OTYyNjkwMjEsImV4cCI6MTc5NjI2OTkyMSwianRpIjoiNWNjNTQwZjktZmQyMC00YjUyLWE5NmEtZjM4N2IxODgzNmU3In0.3CGlMu3IrlwkBq9bHsNCc3ddHgHgnauKeSS3HZsCCec https://arqui.local/v2/search?q=test
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:03 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+X-Request-ID: 53a5787cc97c1fb1c7efc87261e908c9
+X-Content-Type-Options: nosniff
+
+{"page":1,"limit":20,"total":0,"items":[]}
+
+### [4] cliente-lectura, audit:read -> 200
+client_id=cliente-lectura  jti=5cc540f9-fd20-4b52-a96a-f387b18836e7
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWxlY3R1cmEiLCJzY29wZSI6InNlYXJjaDpyZWFkIGF1ZGl0OnJlYWQiLCJpYXQiOjE3OTYyNjkwMjEsImV4cCI6MTc5NjI2OTkyMSwianRpIjoiNWNjNTQwZjktZmQyMC00YjUyLWE5NmEtZjM4N2IxODgzNmU3In0.3CGlMu3IrlwkBq9bHsNCc3ddHgHgnauKeSS3HZsCCec https://arqui.local/v2/audit
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:03 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+X-Request-ID: 212631643a20481fdebac2a4f3f47e9f
+X-Content-Type-Options: nosniff
+
+{"page":1,"limit":20,"total":3,"items":[{"event":{"event_id":"6761e260-fdd8-4e95-a426-d8b288252654","type":"jeroky.entity.updated","version":1,"occurred_at":"2026-11-24T18:49:25.725Z","producer":"event-bridge","request_id":"3000a254-2b40-4f70-bd39-8a924509bfff","payload":{"entity_type":"student","entity_id":"ce89863d-795c-4bde-a9d9-c7a94fdc4ce7","name":"Alumno Laboratorio Dos Editado","status":"active","observation":"polling"}},"stored_at":"2026-11-24T18:49:25.784Z"},{"event":{"event_id":"3ba4d487-e2b6-4448-920f-ae3ba5e9bdf9","type":"jeroky.entity.updated","version":1,"occurred_at":"2026-11-20T18:02:10.951Z","producer":"event-bridge","request_id":"454646ee-f77b-4ebf-b8ce-ebc2ce83c80a","payload":{"entity_type":"student","entity_id":"61a66fd7-69e1-46a3-8543-3557a5b391da","name":"Alumno Laboratorio Uno","status":"active","observation":"polling"}},"stored_at":"2026-11-20T18:02:10.978Z"},{"event":{"event_id":"8b6eb5a9-5c61-4269-9727-77e716cbdac6","type":"jeroky.entity.updated","version":1,"occurred_at":"2026-11-20T18:02:10.951Z","producer":"event-bridge","request_id":"454646ee-f77b-4ebf-b8ce-ebc2ce83c80a","payload":{"entity_type":"student","entity_id":"ce89863d-795c-4bde-a9d9-c7a94fdc4ce7","name":"Alumno Laboratorio Dos","status":"active","observation":"polling"}},"stored_at":"2026-11-20T18:02:10.962Z"}]}
+
+### [5] cliente-lectura GET /v2/exports sin export:read -> 403
+client_id=cliente-lectura  jti=5cc540f9-fd20-4b52-a96a-f387b18836e7
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWxlY3R1cmEiLCJzY29wZSI6InNlYXJjaDpyZWFkIGF1ZGl0OnJlYWQiLCJpYXQiOjE3OTYyNjkwMjEsImV4cCI6MTc5NjI2OTkyMSwianRpIjoiNWNjNTQwZjktZmQyMC00YjUyLWE5NmEtZjM4N2IxODgzNmU3In0.3CGlMu3IrlwkBq9bHsNCc3ddHgHgnauKeSS3HZsCCec https://arqui.local/v2/exports
+HTTP/1.1 403 Forbidden
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:03 GMT
+Content-Type: application/json
+Content-Length: 99
+Connection: keep-alive
+X-Request-ID: f336d2e428feed62ea8dd0c4a23539fd
+X-Content-Type-Options: nosniff
+
+{"error":"Permiso insuficiente","code":"forbidden","request_id":"f336d2e428feed62ea8dd0c4a23539fd"}
+
+### [6] cliente-exportador en /v2/search sin search:read -> 403
+client_id=cliente-exportador  jti=ebe96a68-4abe-498e-9e4c-ac20ef7a9fa9
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWV4cG9ydGFkb3IiLCJzY29wZSI6ImV4cG9ydDp3cml0ZSBleHBvcnQ6cmVhZCIsImlhdCI6MTc5NjI2OTAyMiwiZXhwIjoxNzk2MjY5OTIyLCJqdGkiOiJlYmU5NmE2OC00YWJlLTQ5OGUtOWU0Yy1hYzIwZWY3YTlmYTkifQ.M6aP_c2A-dm9uic9F_37_YkTlm1kKNX5UAb5fPOo7H4 https://arqui.local/v2/search?q=test
+HTTP/1.1 403 Forbidden
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:03 GMT
+Content-Type: application/json
+Content-Length: 99
+Connection: keep-alive
+X-Request-ID: 6808e54fa29f1a92ae95d707331f38a1
+X-Content-Type-Options: nosniff
+
+{"error":"Permiso insuficiente","code":"forbidden","request_id":"6808e54fa29f1a92ae95d707331f38a1"}
+
+### [7] cliente-exportador GET /v2/exports con export:read -> pasa la validación (el servicio responde 405, solo acepta POST)
+client_id=cliente-exportador  jti=ebe96a68-4abe-498e-9e4c-ac20ef7a9fa9
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWV4cG9ydGFkb3IiLCJzY29wZSI6ImV4cG9ydDp3cml0ZSBleHBvcnQ6cmVhZCIsImlhdCI6MTc5NjI2OTAyMiwiZXhwIjoxNzk2MjY5OTIyLCJqdGkiOiJlYmU5NmE2OC00YWJlLTQ5OGUtOWU0Yy1hYzIwZWY3YTlmYTkifQ.M6aP_c2A-dm9uic9F_37_YkTlm1kKNX5UAb5fPOo7H4 https://arqui.local/v2/exports
+HTTP/1.1 405 Method Not Allowed
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:04 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+Allow: POST
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+X-Request-ID: 11073d77bc2b721d9e975abcc42ecf98
+X-Content-Type-Options: nosniff
+
+
+
+### [8] cliente-admin, search:read -> 200
+client_id=cliente-admin  jti=d614875a-2bd7-4749-9dc9-bfd7ff2bab46
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWFkbWluIiwic2NvcGUiOiJzZWFyY2g6cmVhZCBhdWRpdDpyZWFkIGV4cG9ydDp3cml0ZSBleHBvcnQ6cmVhZCBhdXRoOnJldm9rZSIsImlhdCI6MTc5NjI2OTAyMiwiZXhwIjoxNzk2MjY5OTIyLCJqdGkiOiJkNjE0ODc1YS0yYmQ3LTQ3NDktOWRjOS1iZmQ3ZmYyYmFiNDYifQ.9eLjmOjpmeaiyHksOiAAcTk1Mo7gRKilN8NdrdxM5qA https://arqui.local/v2/search?q=test
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:04 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+X-Request-ID: e30dc45b2b99e4bb3d67614416b9c209
+X-Content-Type-Options: nosniff
+
+{"page":1,"limit":20,"total":0,"items":[]}
+
+### [9] cliente-lectura intenta revocar sin auth:revoke -> 403
+client_id=cliente-lectura  jti=5cc540f9-fd20-4b52-a96a-f387b18836e7
+$ curl -sk -i -X POST -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWxlY3R1cmEiLCJzY29wZSI6InNlYXJjaDpyZWFkIGF1ZGl0OnJlYWQiLCJpYXQiOjE3OTYyNjkwMjEsImV4cCI6MTc5NjI2OTkyMSwianRpIjoiNWNjNTQwZjktZmQyMC00YjUyLWE5NmEtZjM4N2IxODgzNmU3In0.3CGlMu3IrlwkBq9bHsNCc3ddHgHgnauKeSS3HZsCCec -H content-type: application/json -d {"jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7"} https://arqui.local/v2/auth/revoke
+HTTP/1.1 403 Forbidden
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:04 GMT
+Content-Type: application/json
+Content-Length: 99
+Connection: keep-alive
+X-Request-ID: 7508774f67802a1c91a071662999d459
+X-Content-Type-Options: nosniff
+
+{"error":"Permiso insuficiente","code":"forbidden","request_id":"7508774f67802a1c91a071662999d459"}
+
+### [10] cliente-admin revoca el jti del cliente-lectura -> 200
+client_id=cliente-admin  jti=d614875a-2bd7-4749-9dc9-bfd7ff2bab46
+$ curl -sk -i -X POST -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWFkbWluIiwic2NvcGUiOiJzZWFyY2g6cmVhZCBhdWRpdDpyZWFkIGV4cG9ydDp3cml0ZSBleHBvcnQ6cmVhZCBhdXRoOnJldm9rZSIsImlhdCI6MTc5NjI2OTAyMiwiZXhwIjoxNzk2MjY5OTIyLCJqdGkiOiJkNjE0ODc1YS0yYmQ3LTQ3NDktOWRjOS1iZmQ3ZmYyYmFiNDYifQ.9eLjmOjpmeaiyHksOiAAcTk1Mo7gRKilN8NdrdxM5qA -H content-type: application/json -d {"jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7"} https://arqui.local/v2/auth/revoke
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:05 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 61
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+X-Request-ID: b4d0c321e866e9eda064ee6d91f96c95
+X-Content-Type-Options: nosniff
+
+{"jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","revoked":true}
+
+### [11] token revocado (jti=5cc540f9-fd20-4b52-a96a-f387b18836e7) reutilizado -> 401
+client_id=cliente-lectura  jti=5cc540f9-fd20-4b52-a96a-f387b18836e7
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnRlLWxlY3R1cmEiLCJzY29wZSI6InNlYXJjaDpyZWFkIGF1ZGl0OnJlYWQiLCJpYXQiOjE3OTYyNjkwMjEsImV4cCI6MTc5NjI2OTkyMSwianRpIjoiNWNjNTQwZjktZmQyMC00YjUyLWE5NmEtZjM4N2IxODgzNmU3In0.3CGlMu3IrlwkBq9bHsNCc3ddHgHgnauKeSS3HZsCCec https://arqui.local/v2/search?q=test
+HTTP/1.1 401 Unauthorized
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:05 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+WWW-Authenticate: Bearer realm="api-v2"
+X-Request-ID: 00b9d78f3cf8e6ef2c642a730398e349
+X-Content-Type-Options: nosniff
+
+{"error":"No autorizado","code":"unauthorized","request_id":"00b9d78f3cf8e6ef2c642a730398e349"}
+
+### [12] token alg:none -> 401
+client_id=cliente-admin  jti=d614875a-2bd7-4749-9dc9-bfd7ff2bab46
+$ curl -sk -i -H Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJjbGllbnRlLWFkbWluIiwic2NvcGUiOiJzZWFyY2g6cmVhZCBhdWRpdDpyZWFkIGV4cG9ydDp3cml0ZSBleHBvcnQ6cmVhZCBhdXRoOnJldm9rZSIsImlhdCI6MTc5NjI2OTAyMiwiZXhwIjoxNzk2MjY5OTIyLCJqdGkiOiJkNjE0ODc1YS0yYmQ3LTQ3NDktOWRjOS1iZmQ3ZmYyYmFiNDYifQ. https://arqui.local/v2/search?q=test
+HTTP/1.1 401 Unauthorized
+Server: nginx
+Date: Thu, 03 Dec 2026 03:37:05 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+WWW-Authenticate: Bearer realm="api-v2"
+X-Request-ID: c9c552da87c9c9dc74eea309a648b98c
+X-Content-Type-Options: nosniff
+
+{"error":"No autorizado","code":"unauthorized","request_id":"c9c552da87c9c9dc74eea309a648b98c"}
+
+--- auth-svc: logs JSON con client_id y jti (nunca el token completo) ---
+{"ts":"2026-12-03T03:37:02.891Z","level":"warn","service":"auth-svc","event":"decision","result":"invalid_token","status":401,"reason":"malformed","client_id":null,"jti":null,"method":"GET","path":"/v2/search","request_id":"7bc43bbf02fa2db32e5d7f83ecd17d85"}
+{"ts":"2026-12-03T03:37:03.172Z","level":"info","service":"auth-svc","event":"decision","result":"allowed","status":204,"client_id":"cliente-lectura","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"GET","path":"/v2/search","request_id":"53a5787cc97c1fb1c7efc87261e908c9"}
+{"ts":"2026-12-03T03:37:03.454Z","level":"info","service":"auth-svc","event":"decision","result":"allowed","status":204,"client_id":"cliente-lectura","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"GET","path":"/v2/audit","request_id":"212631643a20481fdebac2a4f3f47e9f"}
+{"ts":"2026-12-03T03:37:03.726Z","level":"warn","service":"auth-svc","event":"decision","result":"insufficient_scope","status":403,"reason":"requires export:read","client_id":"cliente-lectura","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"GET","path":"/v2/exports","request_id":"f336d2e428feed62ea8dd0c4a23539fd"}
+{"ts":"2026-12-03T03:37:03.998Z","level":"warn","service":"auth-svc","event":"decision","result":"insufficient_scope","status":403,"reason":"requires search:read","client_id":"cliente-exportador","jti":"ebe96a68-4abe-498e-9e4c-ac20ef7a9fa9","method":"GET","path":"/v2/search","request_id":"6808e54fa29f1a92ae95d707331f38a1"}
+{"ts":"2026-12-03T03:37:04.274Z","level":"info","service":"auth-svc","event":"decision","result":"allowed","status":204,"client_id":"cliente-exportador","jti":"ebe96a68-4abe-498e-9e4c-ac20ef7a9fa9","method":"GET","path":"/v2/exports","request_id":"11073d77bc2b721d9e975abcc42ecf98"}
+{"ts":"2026-12-03T03:37:04.556Z","level":"info","service":"auth-svc","event":"decision","result":"allowed","status":204,"client_id":"cliente-admin","jti":"d614875a-2bd7-4749-9dc9-bfd7ff2bab46","method":"GET","path":"/v2/search","request_id":"e30dc45b2b99e4bb3d67614416b9c209"}
+{"ts":"2026-12-03T03:37:04.819Z","level":"warn","service":"auth-svc","event":"decision","result":"insufficient_scope","status":403,"reason":"requires auth:revoke","client_id":"cliente-lectura","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"POST","path":"/v2/auth/revoke","request_id":"7508774f67802a1c91a071662999d459"}
+{"ts":"2026-12-03T03:37:05.091Z","level":"info","service":"auth-svc","event":"decision","result":"allowed","status":204,"client_id":"cliente-admin","jti":"d614875a-2bd7-4749-9dc9-bfd7ff2bab46","method":"POST","path":"/v2/auth/revoke","request_id":"b4d0c321e866e9eda064ee6d91f96c95"}
+{"ts":"2026-12-03T03:37:05.095Z","level":"info","service":"auth-svc","event":"decision","result":"revoke_ok","status":200,"client_id":"cliente-admin","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"POST","path":"/v2/auth/revoke","request_id":"b4d0c321e866e9eda064ee6d91f96c95","actor_jti":"d614875a-2bd7-4749-9dc9-bfd7ff2bab46"}
+{"ts":"2026-12-03T03:37:05.373Z","level":"warn","service":"auth-svc","event":"decision","result":"revoked","status":401,"client_id":"cliente-lectura","jti":"5cc540f9-fd20-4b52-a96a-f387b18836e7","method":"GET","path":"/v2/search","request_id":"00b9d78f3cf8e6ef2c642a730398e349"}
+{"ts":"2026-12-03T03:37:05.654Z","level":"warn","service":"auth-svc","event":"decision","result":"invalid_token","status":401,"reason":"bad_alg","client_id":null,"jti":null,"method":"GET","path":"/v2/search","request_id":"c9c552da87c9c9dc74eea309a648b98c"}
+
+--- métricas de auth-svc ---
+auth_requests_total{result="allowed"} 88
+auth_requests_total{result="no_token"} 1
+auth_requests_total{result="invalid_token"} 2
+auth_requests_total{result="expired"} 0
+auth_requests_total{result="revoked"} 1
+auth_requests_total{result="insufficient_scope"} 3
+auth_requests_total{result="token_issued"} 3
+auth_requests_total{result="bad_credentials"} 0
+auth_requests_total{result="bad_request"} 0
+auth_requests_total{result="revoke_ok"} 1
+auth_tokens_issued_total 3
