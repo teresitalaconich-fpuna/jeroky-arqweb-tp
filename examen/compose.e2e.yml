@@ -1,0 +1,44 @@
+# Entorno mínimo para las pruebas e2e del examen (variante C): gateway real (el mismo nginx.conf
+# del TP), auth-svc real y un stub que hace de monolito y de search/audit/export.
+# No necesita la VM, ni base de datos, ni broker, ni secretos del estudiante.
+name: examen-e2e
+
+services:
+  auth:
+    build: ../cna/services/auth-svc
+    environment:
+      # Valores solo para pruebas; la clave fija permite a las pruebas forjar tokens vencidos o alterados.
+      AUTH_JWT_SECRET: e2e-clave-solo-para-pruebas-0123456789abcdef
+      AUTH_SECRET_LECTURA: e2e-lectura
+      AUTH_SECRET_EXPORTADOR: e2e-exportador
+      AUTH_SECRET_ADMIN: e2e-admin
+      BCRYPT_ROUNDS: '4'
+    ports:
+      - '127.0.0.1:${E2E_AUTH_PORT:-4105}:3000'
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  stub:
+    image: node:22-alpine
+    command: [node, /app/upstream-stub.js]
+    volumes:
+      - ./stubs/upstream-stub.js:/app/upstream-stub.js:ro
+    networks:
+      default:
+        aliases: [search, audit, export, backend, frontend]
+
+  gateway:
+    image: nginx:stable-alpine
+    ports:
+      - '127.0.0.1:${E2E_GATEWAY_PORT:-4443}:8443'
+    volumes:
+      - ../cna/deploy/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./.certs:/etc/nginx/certs:ro
+    depends_on:
+      auth:
+        condition: service_healthy
+      stub:
+        condition: service_started
