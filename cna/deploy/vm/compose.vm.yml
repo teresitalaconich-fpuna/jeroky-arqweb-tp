@@ -35,6 +35,9 @@ services:
   bridge:
     mem_limit: 96m
     cpus: 0.25
+  auth:
+    mem_limit: 96m
+    cpus: 0.25
   gateway:
     profiles: [gateway-contenedor]
   prometheus:

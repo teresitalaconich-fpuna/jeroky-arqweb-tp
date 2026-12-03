@@ -173,6 +173,23 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Examen Primer Final, variante C: identidad para clientes máquina (client credentials + JWT).
+  # Los secretos por defecto son credenciales de laboratorio; se sustituyen definiéndolas en .env.local.
+  auth:
+    build: ../../services/auth-svc
+    healthcheck:
+      <<: *http-health
+    restart: unless-stopped
+    environment:
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_SECRET_LECTURA: ${AUTH_SECRET_LECTURA:-lab-lectura-cambiar}
+      AUTH_SECRET_EXPORTADOR: ${AUTH_SECRET_EXPORTADOR:-lab-exportador-cambiar}
+      AUTH_SECRET_ADMIN: ${AUTH_SECRET_ADMIN:-lab-admin-cambiar}
+    volumes:
+      - auth_data:/data
+    ports:
+      - '127.0.0.1:3105:3000'
+
 
   gateway:
     image: nginx:stable-alpine
@@ -191,6 +208,8 @@ services:
       search:
         condition: service_healthy
       export:
+        condition: service_healthy
+      auth:
         condition: service_healthy
 
 
@@ -244,5 +263,6 @@ volumes:
   search_data:
   export_data:
   bridge_data:
+  auth_data:
   prometheus_data:
   grafana_data:
